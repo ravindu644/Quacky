@@ -1,56 +1,45 @@
+<img src="docs/assets/hero.png" alt="Quacky: write a keystroke injection script, your phone becomes a USB keyboard, and types it on the computer" width="100%">
+
+[![Latest release](https://img.shields.io/github/v/release/ravindu644/Quacky?label=Release&style=for-the-badge)](https://github.com/ravindu644/Quacky/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](./LICENSE)
+
 # Quacky
 
-Quacky is a tiny scripting language, and a single static C11 interpreter for it, that reads a
-human-readable script and types it on another computer over USB. You write what to type and which
-keys to press; Quacky turns that into USB HID keyboard reports, and the machine on the other end of
-the cable sees an ordinary keyboard typing text and key combinations, very fast.
+Quacky is a tiny scripting language and the interpreter that runs it. You write what to type and
+which keys to press; a phone plugged into a computer types it as a USB keyboard. It is a free and
+open-source replacement for commercial keystroke injection tools, built for educational and
+experimental purposes only. A dry run shows every keystroke first, and a script with a syntax
+error types nothing at all.
 
-**One static binary, around 60 to 130 KB, with no dependency beyond libc**, and about 3,800 lines of
-C you can read in an afternoon: a lexer, a Pratt parser, a tree-walking evaluator, and one module
-that talks to the keyboard.
+- **Rehearse before anything types.** A dry run prints what the keyboard would do, and `--check`
+  finds a syntax error without pressing a key.
+- **A small, real language.** Integers, booleans and strings, `if`, `while` and `for`, functions,
+  `import`, `$name` inside typed text, and `type_file` to type a whole file.
+- **Keys, not only text.** Chords like `ctrl + alt + delete`, keys held across lines, pacing to the
+  millisecond, and `--layout DE` for a German host.
+- **Reads the host back.** Its lock-key LEDs and `host_os` let a script branch on the machine it
+  is typing into, and `echo` and `exit` report and stop.
+- **Runs on the phone you have.** [USB Arsenal](https://github.com/ravindu644/USB-Arsenal) makes a
+  rooted Android phone the keyboard. Quacky is one static binary of 89 to 129 KB for five
+  architectures, and about 4,400 lines of C you can read end to end.
 
-## Why
+## Get started
 
-Quacky is a free, open-source replacement for commercial keystroke injection tools, built for
-educational and experimental purposes only. Those sell for well
-over $100, yet the microcontroller inside one costs under $10, and you do not need the gadget at all.
-The Linux kernel has shipped USB HID gadget support
-through configfs since 2015, and the phone already in your pocket is a full USB device: every Android
-phone runs that kernel, and its USB-C port is dual-role, so it can present itself to a computer as an
-ordinary keyboard. So why buy the hardware? Quacky is the software for it, its own language and its
-own interpreter, portable across architectures, running on what you already own. The USB side is
-handled by the companion [USB Arsenal](https://github.com/ravindu644/USB-Arsenal) project; Quacky
-only speaks keyboard.
+1. You need a rooted Android phone with [USB Arsenal](https://github.com/ravindu644/USB-Arsenal),
+   which ships Quacky. Turn HID on from its Home screen and plug the phone into the computer.
+2. Open **Quacky** in the app and write a script, or start from one of the
+   [examples](docs/examples.md).
+3. Tap **Dry run** to see what would be typed, then **Run** to type it.
 
-> [!CAUTION]
-> Quacky types into whatever computer the cable is plugged into, as fast as a keyboard can go. Use it
-> only on systems you own or are explicitly authorized to test. Keystroke injection against someone
-> else's machine is illegal in most places.
+From a root shell instead, flash the module from the
+[latest release](https://github.com/ravindu644/Quacky/releases/latest), which puts `quacky` on the
+`PATH`. To build it yourself, or to dry-run scripts on a Linux computer, see
+[Getting started](docs/getting-started.md).
 
-## What you get
-
-- **A readable interpreter to study.** A lexer, Pratt parser, tree-walker and output module, small
-  enough to read end to end, with a design guide in [`docs/developer/`](docs/developer/).
-- **Rehearse before anything types.** A dry run prints a readable transcript of what the keyboard
-  would do, and `--check` validates a script without pressing a key. A syntax error types nothing.
-- **A real little language.** Integers, booleans and strings; `if`/`while`/`for`; functions;
-  variables and `const`; string interpolation inside typed text.
-- **Keyboard control, not just text.** Chords like `ctrl + alt + delete`, keys held down across
-  lines, repeats, and adjustable pacing.
-- **Stay in control of the run.** `echo` prints progress to your terminal (never to the host), a
-  real run mirrors its keystrokes to the terminal live, and `exit` stops a script cleanly when a
-  branch decides it should not go on.
-- **Read the host back.** `capslock_on` / `numlock_on` / `scrolllock_on` report the host's lock-key
-  LEDs, and `host_os` detects Windows, macOS or Linux, so a script can branch on the live machine.
-- **Type a whole file.** `type_file "notes.txt"` types a document verbatim, no escaping; a literal
-  path is validated by `--check` before anything types.
-- **Portable and dependency-free.** Static musl binaries for x86_64, i686, aarch64, armhf and
-  riscv64, each tens of kilobytes, needing nothing but libc.
-
-## The language in one look
+## A script
 
 ```
-delay 50                 # from here on, pause 50 ms after every step
+delay 50                 # from here on, pause 50 ms between actions
 super + r                # a chord: keys joined with + are pressed together
 sleep 400
 typeln notepad           # typeln types the line and presses Enter, launching it
@@ -58,66 +47,31 @@ sleep 600
 typeln Hello from Quacky!
 ```
 
-- **`type`** writes literal text (no Enter); **`typeln`** adds the Enter. Both take `$name` and
-  `${expr}` interpolation.
-- **Chords** are keys joined with `+` and pressed together: `enter`, `ctrl + c`, `super + r`.
-- **`hold` / `release`** keep keys down across later lines; **`delay`** sets a default pause,
-  **`sleep`** pauses once, **`repeat N`** re-runs the previous action.
-- **`echo`** prints a message to your terminal (not the host), and **`exit`** stops the run, so a
-  helper can report and bail instead of typing into the wrong place.
-
-A full tour is in [docs/language.md](docs/language.md).
-
-## Get started
-
-```sh
-make native                              # build output/quacky for this machine
-./output/quacky script.qk                # dry run: print a transcript, type nothing
-./output/quacky --check script.qk        # parse only, report syntax errors
-./output/quacky --hid /dev/hidg0 script.qk  # type for real over USB
-```
-
-The `/dev/hidg0` node comes from [USB Arsenal](https://github.com/ravindu644/USB-Arsenal); you do
-not need it for a dry run. See [docs/getting-started.md](docs/getting-started.md) for the full walk
-through.
-
-> [!NOTE]
-> A plain run is a dry run: it prints a transcript and types nothing. Real typing happens only in
-> `--hid /dev/hidgX` mode. A syntax error types nothing either, so you can rehearse safely.
-
-> [!WARNING]
-> In `--hid` mode there is no undo. A script that opens a terminal and runs a command does exactly
-> that on the host, at full speed. Rehearse with a dry run and `--check` before you plug in.
-
-## Measured speed
+## Speed
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/poster-dark.webp">
-    <img alt="Quacky speed lab: 434,906 net WPM in the best case from a Galaxy A16 5G at a 125 us USB poll; each poll interval against its ceiling; how plain, --fast and --ultra fill a keyboard report; real-text speeds; pacing within 0.8 ms" src="docs/assets/poster-light.webp" width="900">
-  </picture>
+  <img alt="Quacky speed lab: 434,906 net WPM in the best case from a Galaxy A16 5G at a 125 us USB poll; each poll interval against its ceiling; how plain, --fast and --ultra fill a keyboard report; real-text speeds; pacing within 0.8 ms" src="docs/assets/poster-light.webp" width="900">
 </p>
 
 Typed over USB HID from a Galaxy A16 5G into a Linux text console, every run complete and correct.
 The method, every number and how to run it yourself are in
 [`tools/README.md`](tools/README.md#the-speed-lab).
 
+> [!WARNING]
+> Quacky types into whatever computer the phone is plugged into, at full speed, and there is no
+> undo. Use it only on machines you own or are authorized to test, and dry-run every script first.
+
 ## Documentation
 
 | Page | What it covers |
-|---|---|
-| [Getting started](docs/getting-started.md) | Build, run modes, the full command-line and exit-code reference. |
+|------|----------------|
+| [Getting started](docs/getting-started.md) | Building, run modes, and the command-line and exit-code reference. |
 | [The language](docs/language.md) | Every feature, with a runnable example for each. |
-| [Keys and chords](docs/keys.md) | Modifiers, named keys, chords, and holding keys down. |
-| [Examples](docs/examples.md) | Worked scripts from a one-liner to a complete routine. |
-| [Developer docs](docs/developer/) | How the interpreter is built, module by module. |
+| [Keys and chords](docs/keys.md) | Modifiers, named keys, chords, holding keys and keyboard layouts. |
+| [Examples](docs/examples.md) | Worked scripts, from a one-liner to a complete routine. |
 
-## Credits
-
-The USB gadget side, the `/dev/hidgN` node Quacky writes to, is provided by
-[USB Arsenal](https://github.com/ravindu644/USB-Arsenal).
+How the interpreter is built, module by module, is in the [developer docs](docs/developer/).
 
 ## License
 
-[GNU General Public License v3.0](./LICENSE). Copyright (C) 2026
-[ravindu644](https://github.com/ravindu644).
+[GNU General Public License v3.0](./LICENSE). Copyright (C) 2026 [ravindu644](https://github.com/ravindu644).

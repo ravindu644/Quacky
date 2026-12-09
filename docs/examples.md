@@ -192,3 +192,7 @@ typeln and the rest at normal speed
 Rehearse `demo.qk` with a dry run as usual; a missing module or a syntax error in one is caught by
 `quacky --check demo.qk` before anything is typed. See
 [language.md](language.md#modules-import) for the rules.
+
+---
+
+Previous: [Keys and chords](keys.md)

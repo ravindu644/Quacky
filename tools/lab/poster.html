@@ -7,9 +7,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&display=block">
 <style>
 
-/* USB Arsenal's two themes: Amber, and Night, the same pair swapped. No third colour. */
+/* Amber, USB Arsenal's default LCD: one glass, one ink, no third colour */
 :root { --lcd: #FFA62E; --ink: #1C1005; --grid: #1C10050F; }
-:root.night { --lcd: #1C1005; --ink: #FFA62E; --grid: #FFA62E0F; }
 
 * { margin: 0; box-sizing: border-box; }
 html, body { background: var(--lcd); color: var(--ink); }
@@ -89,7 +88,6 @@ footer { margin-top: 64px; font-size: 24px; display: grid; grid-template-columns
 
 <script>
 const DATA = /*DATA*/null;
-if (location.hash === "#night") document.documentElement.classList.add("night");
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, attrs, parent, text) => {
   const e = document.createElementNS(NS, tag);

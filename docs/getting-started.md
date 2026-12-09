@@ -149,8 +149,6 @@ Pace between actions, not only between keys:
 | 73 | Could not create the `-o` output file. |
 | 74 | Could not open the `--hid` device node. |
 
-## Next steps
+---
 
-- [language.md](language.md): the full language, feature by feature.
-- [keys.md](keys.md): every key name and how chords work.
-- [examples.md](examples.md): worked scripts from a one-liner to a complete routine.
+Next: [The language](language.md)

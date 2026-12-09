@@ -164,3 +164,7 @@ These are the choke points. Route through them; bypassing one is a bug, not a sh
   [docs/developer/](docs/developer/) as ten numbered docs. Keep code and docs in sync, and record a
   decision in the design guide when you make it, not only in a commit.
 - The README stays lean and claims only what is real.
+- The user pages are read in one order, the README's docs table top to bottom: Getting started,
+  The language, Keys and chords, Examples. Each ends with a `Previous | Next` footer in that chain,
+  titled as the table titles it. Adding, moving or removing a page rewrites its neighbours'
+  footers and the table in the same commit.

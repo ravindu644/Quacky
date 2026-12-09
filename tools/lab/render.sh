@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Draws the speed poster from results.csv into docs/assets/poster-{light,dark}.webp.
+# Draws the speed poster from results.csv into docs/assets/poster-light.webp.
 # Needs Chromium, ImageMagick and the network (the fonts come from Google Fonts).
 set -e
 LAB=$(cd "$(dirname "$0")" && pwd)
@@ -14,9 +14,6 @@ python3 -I -c 'import sys; h = open(sys.argv[1]).read(); open(sys.argv[3], "w").
 C="chromium-browser --headless=new --hide-scrollbars --force-device-scale-factor=1.5 --virtual-time-budget=5000"
 H=$($C --window-size=1200,4000 --dump-dom "file://$OUT/poster.html" 2>/dev/null |
     python3 -I -c 'import re, sys; print(re.search(r"data-h=\"(\d+)\"", sys.stdin.read()).group(1))')
-for t in light dark; do
-    hash=amber; [ $t = dark ] && hash=night
-    $C --window-size=1200,"$H" --screenshot="$OUT/$t.png" "file://$OUT/poster.html#$hash" 2>/dev/null
-    magick "$OUT/$t.png" -define webp:lossless=true -define webp:method=6 "$LAB/../../docs/assets/poster-$t.webp"
-done
-echo "poster: 1800x$((H * 3 / 2)), docs/assets/poster-light.webp and poster-dark.webp"
+$C --window-size=1200,"$H" --screenshot="$OUT/poster.png" "file://$OUT/poster.html" 2>/dev/null
+magick "$OUT/poster.png" -define webp:lossless=true -define webp:method=6 "$LAB/../../docs/assets/poster-light.webp"
+echo "poster: 1800x$((H * 3 / 2)), docs/assets/poster-light.webp"

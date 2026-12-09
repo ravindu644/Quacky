@@ -555,3 +555,7 @@ A short list of rules that surprise people:
 - **`\$` only works in a `type`/`typeln`/`echo` line**, not inside a plain `"string"` value.
 - **`echo` needs quotes and goes to your terminal, not the host.** `echo "hi $name"`, not `echo hi
   $name`; the host never sees it and it stays out of a `-o` transcript.
+
+---
+
+Previous: [Getting started](getting-started.md) | Next: [Keys and chords](keys.md)
