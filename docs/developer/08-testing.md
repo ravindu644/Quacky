@@ -23,7 +23,7 @@ tests/
 (transcript backend). For a `case` that also has a `case.hid`, run
 `quacky -d 0 --hid $tmp_dev case.qk` where `$tmp_dev` is a **regular file** (the HID backend
 `write(2)`s the same bytes to any fd), then `cmp $tmp_dev case.hid` to check the exact report
-stream. For `errors/*.qk`, compare stderr and exit code. `-d 0` disables the tick so a long
+stream. A `case.de.hid` is the same check run with `--layout DE`. For `errors/*.qk`, compare stderr and exit code. `-d 0` disables the tick so a long
 expected file finishes instantly.
 
 Required coverage (one case each, mapped to the spec):
@@ -40,6 +40,7 @@ Required coverage (one case each, mapped to the spec):
 | `import` | `import` of a module (functions + a `const`), a nested import relative to the importing file, and import-once dedup of a file reached by two spellings (a second splice would be a duplicate-function error). Modules live in `cases/imports/` so the `cases/*.qk` glob does not run them standalone. A second, runtime-generated check (absolute paths are not portable in a committed case) proves the dedup is by file identity (`stat` dev+ino), not path text: a module imported once relatively and once absolutely is still one file |
 | `pacing` | a `delay` gap and an explicit `sleep` show as `[delay Nms]` / `[sleep Nms]` markers in the transcript, the gap falls between actions (not before the first), and the two stack additively |
 | `keys` | chords (`ctrl + c`, `ctrl + alt + delete`, lone `enter`), shifted chord target (`shift + a`), a punctuation key in a chord (`ctrl + =`, `ctrl + +`, where the symbol lexes as an operator token, not an ident), `hold`/`release` with the held set merged into later reports, `release all`, `delay` pacing, `repeat` of the previous action, `type` characters that need Shift. Checked in **both** backends: transcript tags in `keys.out`, exact bytes in `keys.hid` |
+| `layout_de` | `--layout DE` bytes (`layout_de.de.hid`): every character the German table moves or adds (Y/Z swap, umlauts, ß, the shifted number row, the AltGr symbols, the ISO key), the keys it shares with US, and chords that resolve through it (`ctrl + z`, `ctrl + -`, `ctrl + /` with its merged Shift). The runner also checks that an unmappable DE character (`^`) errors with the layout's name and types nothing, and that an unknown `--layout` is a usage error |
 | `errors/*` | one file per catalogue entry in 06 §5, plus syntax errors: `break` outside loop, unterminated string, unclosed `#[`, unbalanced `${`, `unknown key`, `too many keys in a chord`; and keystroke runtime errors: unmappable `type` char under `--hid`, `release` of an unheld key, `repeat` with no action, a missing `import` target |
 
 `--check` is covered for free: each `errors/*` syntax case is also run as

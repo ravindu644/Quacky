@@ -82,7 +82,7 @@ quacky/
     eval.c        Interp, frames, status codes, calls, keystroke statements
     value.c       Value, QStr refcount, to_string, int_op
     output.c      fd, backends, ticks, sleep/delay, HID reports, held set, write_all
-    keys.c        key-name table and US char→(modifier,usage) table
+    keys.c        key-name table and the US / DE char→(modifier,usage) tables
     textfile.c    type_file loader: resolve, read, strict-UTF-8 validate
     include/      the module headers, one per src/ unit (built with -Isrc/include)
   tests/          cases/*.qk + *.out (transcript) + *.hid (report bytes), run.sh

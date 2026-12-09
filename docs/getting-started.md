@@ -79,6 +79,7 @@ quacky [--hid DEV | -o FILE] [--check] [-d MS] [--fast] SCRIPT.qk
 | `--check` | Parse only. Report the first syntax error, write no output, exit 0 if the script is valid. |
 | `-d MS` | Milliseconds per key event. Default is 5. `0` types as fast as possible. |
 | `--fast` | Roll each typed key into the next for roughly double the typing speed. Only affects `--hid`. |
+| `--layout US\|DE` | The target computer's keyboard layout, `US` (default) or `DE` (German QWERTZ). Set it to match the host's own setting. See [keys.md](keys.md#keyboard-layouts). |
 | `--ultra` | Pack a run of distinct, same-shift characters into one keyboard report (up to six keys), for up to ~6x on such runs. Only affects `--hid`; takes precedence over `--fast`. See the note below. |
 | `--help`, `-h` | Print usage and exit. |
 
