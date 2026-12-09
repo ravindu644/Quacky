@@ -94,12 +94,13 @@ through.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/poster-dark.webp">
-    <img alt="Quacky speed lab: net WPM across USB poll intervals, the -d pacing range, burst versus sustained, clock accuracy, and the --fast rollover" src="docs/assets/poster-light.webp" width="900">
+    <img alt="Quacky speed lab: 434,906 net WPM in the best case from a Galaxy A16 5G at a 125 us USB poll; each poll interval against its ceiling; how plain, --fast and --ultra fill a keyboard report; real-text speeds; pacing within 0.8 ms" src="docs/assets/poster-light.webp" width="900">
   </picture>
 </p>
 
-Typed over USB HID into a desktop host at 100% accuracy on every run. The `qtype` meter, the method
-and the raw sweep tables live in [`tools/README.md`](tools/README.md).
+Typed over USB HID from a Galaxy A16 5G into a Linux text console, every run complete and correct.
+The method, every number and how to run it yourself are in
+[`tools/README.md`](tools/README.md#the-speed-lab).
 
 ## Documentation
 

@@ -11,13 +11,6 @@ terminal in raw mode and just drains stdin as fast as the kernel delivers it, ti
 byte to the last, with no echo during capture. That makes it a fair stopwatch for a USB HID
 gadget typing at full tilt.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="benchmark-dark.svg">
-    <img alt="Quacky typing-speed benchmark: net WPM by USB poll interval, and the -d pacing range" src="benchmark-light.svg" width="820">
-  </picture>
-</p>
-
 ```sh
 cc -O2 -Wall -Wextra -o tools/qtype tools/qtype.c   # quick host build
 ./tools/qtype passage.txt       # interactive: dim hint, your typing overlaid, live stats
@@ -39,30 +32,55 @@ it prints characters read, accuracy against the target, elapsed time, chars/sec,
 Feed the same text to Quacky (`type <the passage>\c` on one line) over `--hid`, focus the
 terminal, and read the number.
 
-Measured with `--bench` on a phone over USB HID into a Fedora host: 5490 WPM at the default
-rollover-off typing, 9704 WPM with `--fast`, both at 100% accuracy. A browser capped at ~2444 on
-the same run, which is what prompted this tool.
+## The speed lab
 
-Chasing that further turned into a hardware story. The ~1 ms USB poll was the wall, so the
-companion USB Arsenal project got a kernel patch to lower the HID endpoint's `bInterval`. Typing
-816 characters with `--fast` at each poll interval (same phone, same host) measured:
+`tools/lab/` measures how fast Quacky types over USB HID, and draws the poster in the README from
+what it measured. A phone types each text into `qtype --bench` on a text console of the host
+computer, with no desktop or terminal emulator in between, so the time is spent moving keystrokes.
+Every run is checked character by character; all 120 runs in `results.csv` arrived complete and
+correct.
 
-| poll interval | chars/sec | net WPM | accuracy |
-|---|---|---|---|
-| 1 ms (stock)  |    884 |  10,604 | 100% |
-| 500 us        |  2,377 |  28,524 | 100% |
-| 250 us        |  6,640 |  79,681 | 100% |
-| 125 us        | 11,207 | 134,489 | 100% |
+The host collects one keyboard report per USB poll, and a report holds at most six keys. That sets
+a ceiling of 6 keys per poll, or 576,000 net WPM at the shortest poll of 125 us. The modes fill a
+report differently: plain typing sends a press and a release per key, `--fast` lets the next key go
+down as the last comes up, and `--ultra` packs up to six different keys that share a Shift state.
 
-12.7x from the stock interval, still 100% correct. The one thing that ever broke was the host's
-terminal emulator, which crashed when fed ~11k keystrokes a second for half a second. The ceiling
-is the receiving computer, not the gadget. Use `--bench`, not the interactive view, for numbers
-like these: drawing each frame would make the terminal, not the keyboard, the thing you measure.
+Galaxy A16 5G (MediaTek, USB 2.0 high-speed) into a Fedora laptop, all at `-d 0`, median net WPM
+of three runs:
 
-`--ultra` lifts the per-poll limit by packing up to six distinct, same-shift characters into one
-keyboard report, so a run of distinct keys sends six characters per USB poll instead of one. On a
-3256-character distinct-alphabet passage (`abc…xyz0-9 -=;',./`), measured with `--bench` at a short
-poll interval: **47,197 chars/sec, 566,362 net WPM, 100% accuracy**. That is the best case, not
-everyday text: a repeated letter, a change of case, or a shifted symbol starts a new report, so
-prose lands closer to the `--fast` rate. `--ultra` also assumes the host honours the key order
-within a report (Linux does), so `--fast` stays the right default for an unknown target.
+| Poll | plain | `--fast` | `--ultra` | `--ultra`, best case | Best case against the ceiling |
+|---|---|---|---|---|---|
+| 125 us | 36,570 | 72,104 | 179,084 | 434,906 | 76% of 576,000 |
+| 250 us | 21,286 | 39,922 | 97,707 | 245,661 | 85% of 288,000 |
+| 500 us | 11,652 | 22,896 | 54,297 | 137,952 | 96% of 144,000 |
+| 1 ms | 5,972 | 11,694 | 27,883 | 71,471 | 99% of 72,000 |
+
+The first three columns type `real.txt`, a 1,790-character English paragraph. The best case types
+`best.txt`, which repeats `abcdefghijklmnopqrstuvwxyz0123456789 -=;',./`: no key repeats within a
+report and none needs Shift, so `--ultra` fills all six slots. Real text keeps breaking the pack on
+repeated letters and capitals, which is why it gets about 2.3 keys per poll instead of 6.
+
+With a delay, the clock holds: over the 131 gaps of `pace.txt`, the worst miss against the
+predicted time is 0.8 ms at `-d 5` (2,398 WPM, the default), 0.5 ms at `-d 20`, 0.3 ms at `-d 50`
+and 0.6 ms at `-d 100`.
+
+The phone sets the last stretch at 125 us. A Galaxy S10 5G (Exynos 9820) reached 464,789 WPM on
+the best case as its median and 500,625 at best, with a wider spread; its runs are in
+`results.csv` under `s10`. A OnePlus 11, measured separately on a text console with the same 44
+keys, passed 550,000 WPM.
+
+### Running it
+
+1. Build the phone binary with `make all-build` (the lab pushes `output/quacky-aarch64`; set
+   `QUACKY` for another), and connect the phone with `adb`. It needs USB Arsenal running HID, on a
+   kernel with its f_hid interval patch.
+2. Run `tools/lab/lab.sh`. It builds `qtype`, pushes Quacky and the texts, and prints an `openvt`
+   command; run that as root. The host switches to the lab's console (tty8) and the runs start.
+3. When the console asks for another interval, set it in USB Arsenal. Before each batch the lab
+   reads the host's own copy of the descriptor (`lsusb -v`, `bInterval`) and skips an interval the
+   host is not really polling at. USB Arsenal's 1 ms setting writes `0` (the kernel's default),
+   which keeps the last value written until a reboot; for a real 1 ms, write it explicitly with
+   `usb-arsenal setup set hid_interval=4 && usb-arsenal hid apply`.
+4. The results land in `tools/lab/results.csv`, and `tools/lab/render.sh` redraws the poster into
+   `docs/assets/`. `PHONE=s10 tools/lab/lab.sh 1 2` labels another phone's runs and picks the
+   batches (`1` to `4` for 125 us to 1 ms, `pace` for the delays).

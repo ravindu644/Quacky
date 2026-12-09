@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quacky speed lab</title>
+<!-- USB Arsenal's three faces, as its DESIGN.md loads them -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&display=block">
+<style>
+
+/* USB Arsenal's two themes: Amber, and Night, the same pair swapped. No third colour. */
+:root { --lcd: #FFA62E; --ink: #1C1005; --grid: #1C10050F; }
+:root.night { --lcd: #1C1005; --ink: #FFA62E; --grid: #FFA62E0F; }
+
+* { margin: 0; box-sizing: border-box; }
+html, body { background: var(--lcd); color: var(--ink); }
+body { width: 1200px; padding: 64px 64px 56px; position: relative; font-family: "VT323"; font-size: 28px; line-height: 1.15; }
+/* the LCD's own pixel grid over the whole glass, and nothing else */
+body::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  /* rendered at 1.5x: two thirds of a CSS pixel is one device pixel, so the grid stays sharp */
+  background-image: linear-gradient(to right, var(--grid) .667px, transparent .667px),
+                    linear-gradient(to bottom, var(--grid) .667px, transparent .667px);
+  background-size: 4px 4px; }
+
+.flag { white-space: nowrap; }
+.jersey { font-family: "Jersey 10"; font-weight: 400; }
+
+header { display: grid; grid-template-columns: 1fr auto; align-items: end; }
+h1 { font-family: "Jersey 10"; font-weight: 400; font-size: 100px; line-height: .8; }
+.hero { display: grid; grid-template-columns: auto 1fr; gap: 0 40px; align-items: end; margin-top: 40px; }
+.big { font-family: "Jersey 10"; font-size: 260px; line-height: .74; letter-spacing: -2px; }
+.hero p { font-size: 30px; max-width: 26ch; padding-bottom: 6px; }
+
+section { margin-top: 72px; }
+h2 { font-family: "Jersey 10"; font-weight: 400; font-size: 72px; line-height: .8; }
+.lede { font-size: 28px; margin-top: 10px; max-width: 60ch; }
+svg { display: block; margin-top: 28px; overflow: visible; }
+svg text { fill: var(--ink); }
+
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+.trio b { display: block; font-family: "Jersey 10"; font-weight: 400; font-size: 120px; line-height: .8; }
+.trio span { display: block; font-size: 30px; margin-top: 10px; }
+
+.pacing { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 24px; }
+.pacing b { display: block; font-family: "Jersey 10"; font-weight: 400; font-size: 96px; line-height: .8; }
+.pacing span { display: block; font-size: 26px; margin-top: 8px; }
+
+footer { margin-top: 64px; font-size: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Quacky speed lab</h1>
+  <svg id="duck" width="128" height="128" viewBox="0 0 16 16" shape-rendering="crispEdges" style="margin:0"></svg>
+</header>
+
+<div class="hero">
+  <div class="big" id="hero-num"></div>
+  <p>net words per minute, best case: a Galaxy A16 5G typing into a Linux text console with <span class="flag">--ultra</span> and <span class="flag">-d 0</span> at a 125&nbsp;us USB poll</p>
+</div>
+
+<section>
+  <h2>The poll is the wall</h2>
+  <p class="lede">The host collects one report from the keyboard per poll, and a report holds at most six keys. The best case against that limit, in WPM:</p>
+  <svg id="wall"></svg>
+</section>
+
+<section>
+  <h2>Three ways to fill a report</h2>
+  <p class="lede">Keys delivered per poll while typing real text, measured at 1 ms where nothing but the poll is in the way.</p>
+  <svg id="slots"></svg>
+</section>
+
+<section>
+  <h2>Real text at 125 us</h2>
+  <p class="lede">What an ordinary paragraph reaches at the fastest poll, with -d 0. Every interval and mode is in tools/README.md.</p>
+  <div class="trio" id="trio"></div>
+</section>
+
+<section>
+  <h2>Pacing holds to the millisecond</h2>
+  <p class="lede" id="pace-lede"></p>
+  <div class="pacing" id="pacing"></div>
+</section>
+
+<footer>
+  <p id="method"></p>
+  <p>A Galaxy S10 5G and a OnePlus 11 went past 500,000 WPM at 125 us. The A16 is the budget phone here, with a USB 2.0 port.</p>
+</footer>
+
+<script>
+const DATA = /*DATA*/null;
+if (location.hash === "#night") document.documentElement.classList.add("night");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+};
+const fmt = n => n.toLocaleString("en-US");
+const lbl = us => us >= 1000 ? us / 1000 + " ms" : us + " us";
+
+// Quacky's duck, the sprite USB Arsenal draws for it
+const DUCK = ["....####........", "...######.......", "...#.#####......", "##########......", ".#########......",
+  "...######.......", "....####......#.", "..############.#", ".##############.", ".###.......####.",
+  ".####.....#####.", "..############..", "...##########...", "................", "....##...##.....", "...###..###....."];
+const duck = document.getElementById("duck");
+DUCK.forEach((row, y) => [...row].forEach((c, x) => c === "#" && el("rect", { x, y, width: 1, height: 1, fill: "var(--ink)" }, duck)));
+
+const I = DATA.intervals;
+document.getElementById("hero-num").textContent = fmt(I[0].best_ultra);
+
+// A lit LCD cell, or one at 25% dither: one lit sub-pixel in four, never grey
+function cell(svg, x, y, s, lit) {
+  if (lit) { el("rect", { x, y, width: s, height: s, fill: "var(--ink)" }, svg); return; }
+  const h = s / 2;
+  el("rect", { x, y, width: h, height: h, fill: "var(--ink)" }, svg);
+}
+
+// The wall: each row is its own ceiling; lit cells are the measured share of it
+(function wall() {
+  const svg = document.getElementById("wall");
+  const left = 150, pitch = 12, s = 10, cells = 56, rowH = 74, wallW = 12;
+  const trackW = cells * pitch;
+  svg.setAttribute("width", 1072); svg.setAttribute("height", I.length * rowH - 14);
+  I.forEach((d, i) => {
+    const y = i * rowH;
+    el("text", { x: 0, y: y + 42, class: "jersey", "font-size": 52 }, svg, lbl(d.us));
+    const lit = Math.round(d.pct / 100 * cells);
+    for (let c = 0; c < cells; c++)
+      for (let r = 0; r < 4; r++) cell(svg, left + c * pitch, y + 4 + r * pitch, s, c < lit);
+    el("rect", { x: left + trackW + 2, y: y - 6, width: wallW, height: 4 * pitch + 12, fill: "var(--ink)" }, svg);
+    const tx = left + trackW + wallW + 26;
+    el("text", { x: tx, y: y + 30, class: "jersey", "font-size": 52 }, svg, Math.round(d.pct) + "%");
+    el("text", { x: tx, y: y + 54, "font-size": 24 }, svg, fmt(d.best_ultra) + " of " + fmt(d.ceiling) + " WPM");
+  });
+})();
+
+// One report, six key slots, filled by how many keys each poll really carried
+(function slots() {
+  const svg = document.getElementById("slots");
+  const d = I[I.length - 1];
+  const rows = [["plain", "press, then release:", "two reports per key", d.real_plain_per_poll],
+                ["--fast", "the next key goes down", "as the last comes up", d.real_fast_per_poll],
+                ["--ultra", "up to six different keys", "in one report", d.real_ultra_per_poll]];
+  const left = 340, slot = 60, gap = 10, px = 6, rowH = 104;
+  svg.setAttribute("width", 1072); svg.setAttribute("height", rows.length * rowH - 24);
+  rows.forEach(([name, l1, l2, v], i) => {
+    const y = i * rowH;
+    el("text", { x: 0, y: y + 14, "font-size": 34 }, svg, name);
+    el("text", { x: 0, y: y + 40, "font-size": 24 }, svg, l1);
+    el("text", { x: 0, y: y + 62, "font-size": 24 }, svg, l2);
+    for (let k = 0; k < 6; k++) {
+      const x = left + k * (slot + gap), y0 = y;
+      const fill = Math.max(0, Math.min(1, v - k));
+      // the empty slot is the 25% dither; the filled part is lit, in whole LCD pixels
+      for (let cy = 0; cy < slot; cy += px) for (let cx = 0; cx < slot; cx += px)
+        if ((cx / px + cy / px) % 2 === 0) el("rect", { x: x + cx, y: y + 6 + cy, width: px / 2, height: px / 2, fill: "var(--ink)" }, svg);
+      const w = Math.round(fill * slot / px) * px;
+      if (w) el("rect", { x, y: y + 6, width: w, height: slot, fill: "var(--ink)" }, svg);
+    }
+    const vx = left + 6 * (slot + gap) + 14;
+    el("text", { x: vx, y: y + 42, class: "jersey", "font-size": 56 }, svg, v.toFixed(2));
+    if (name === "--ultra") el("text", { x: vx + 110, y: y + 40, "font-size": 24 }, svg, d.best_ultra_per_poll.toFixed(2) + " on the best case");
+  });
+})();
+
+document.getElementById("trio").innerHTML = [["plain", "real_plain"], ["--fast", "real_fast"], ["--ultra", "real_ultra"]]
+  .map(([m, k]) => `<div><b>${fmt(I[0][k])}</b><span>WPM with ${m}</span></div>`).join("");
+
+document.getElementById("pace-lede").textContent = `With a delay between keys, the worst miss over 131 gaps against the predicted time. ` +
+  `The default, -d 5, types at ${fmt(DATA.pacing[0].net_wpm)} WPM.`;
+document.getElementById("pacing").innerHTML = DATA.pacing.map(p =>
+  `<div><b>${p.worst_ms} ms</b><span>-d ${p.d}, out of ${fmt(p.predicted_ms)} ms</span></div>`).join("");
+
+addEventListener("load", () => document.body.dataset.h = Math.ceil(document.body.getBoundingClientRect().height));
+document.getElementById("method").textContent =
+  `${DATA.runs} runs, every character right. Three runs per cell, the median shown. Real text is a 1,790-character English paragraph. ` +
+  `The best case repeats abcdefghijklmnopqrstuvwxyz0123456789 -=;',./ where no key repeats and none needs Shift. The interval is read from the host's own copy of the USB descriptor. Raw data: tools/lab/results.csv.`;
+</script>
+</body>
+</html>

@@ -4,3 +4,4 @@ output/
 tools/qtype
 quacky-*.tar.gz
 *.zip
+tools/lab/run/

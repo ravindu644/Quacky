@@ -1,0 +1,13 @@
+The rig behind results.csv, measured 9 December 2026.
+
+Quacky     1.4.1 (e4006ac), static aarch64 build, -d 0 for every speed run
+Host       Fedora 44, kernel 7.3.6, an xHCI port at USB 2.0 high-speed;
+           qtype --bench (cc -O2) on a text console, tty8, nothing else on screen
+a16        Galaxy A16 5G (SM-A166P), MediaTek, kernel 5.15.178, UDC 11201000.usb0,
+           high-speed; USB Arsenal 1.6.2 HID, keyboard on /dev/hidg1
+s10        Galaxy S10 5G (SM-G977B), Exynos 9820, kernel 4.14.356, dwc3 UDC,
+           high-speed; USB Arsenal 1.6.2 HID, keyboard on /dev/hidg0
+Interval   set in USB Arsenal; each batch confirmed from the host's bInterval
+           (1 ms written explicitly as hid_interval=4)
+Texts      real.txt 1,790 chars, best.txt 3,256 chars, pace.txt 132 chars
+Runs       three per cell; the poster shows the median of a16's
