@@ -1,6 +1,6 @@
 id=quacky
 name=Quacky
-version=v1.4.1
-versionCode=1410
+version=v1.5.0
+versionCode=1500
 author=ravindu644
 description=A tiny scripting language that types text and key combinations over USB HID.
