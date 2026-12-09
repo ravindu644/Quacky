@@ -397,8 +397,8 @@ static Status out_type_ultra(Output *o, const char *bytes, size_t len,
         if (s != ST_OK)
           return s;
       }
-      snprintf(o->errbuf, sizeof o->errbuf, "no US-layout key for U+%04" PRIX32,
-               cp);
+      snprintf(o->errbuf, sizeof o->errbuf, "no %s-layout key for U+%04" PRIX32,
+               key_layout_name(), cp);
       *err = o->errbuf;
       return ST_ERR; /* same message and partial-output behaviour as the slow
                         path */
@@ -466,7 +466,7 @@ Status out_type(Output *o, const char *bytes, size_t len, const char **err) {
         if (pressed)
           write_held(o, err); /* do not leave a key reported as held */
         snprintf(o->errbuf, sizeof o->errbuf,
-                 "no US-layout key for U+%04" PRIX32, cp);
+                 "no %s-layout key for U+%04" PRIX32, key_layout_name(), cp);
         *err = o->errbuf;
         return ST_ERR;
       }

@@ -1,0 +1,8 @@
+# Run with --layout DE (layout_de.de.hid): every key the German map moves or
+# adds, the keys it shares with US, and chords that resolve through it.
+typeln yzYZ äöüÄÖÜß §°²³µ€
+typeln !"\$%&/()=? +*#' ,;.:-_ <>|
+typeln @~{[]}\\ abc 0189	x
+ctrl + z
+ctrl + -
+ctrl + /

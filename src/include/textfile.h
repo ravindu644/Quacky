@@ -10,12 +10,13 @@
    not. It is resolved against the directory of script_path (an absolute path is
    used as is), read, and checked to be properly encoded UTF-8 text with no NUL
    byte, so a binary blob is rejected rather than typed. This confirms the file
-   is text; whether every character has a US-layout key is a separate check that
-   only the HID backend can make, at type time, exactly as for `type`.
-   On success *out is a malloc'd buffer of *outlen bytes that the caller frees,
-   and it returns true. On failure it returns false and writes a one-line reason
-   into errbuf. The same function serves the parser (a literal path, checked up
-   front) and the evaluator (a computed path, checked at run time). */
+   is text; whether every character has a key on the selected layout is a
+   separate check that only the HID backend can make, at type time, exactly as
+   for `type`. On success *out is a malloc'd buffer of *outlen bytes that the
+   caller frees, and it returns true. On failure it returns false and writes a
+   one-line reason into errbuf. The same function serves the parser (a literal
+   path, checked up front) and the evaluator (a computed path, checked at run
+   time). */
 bool tf_load(const char *script_path, const char *data_path, size_t data_len,
              char **out, size_t *outlen, char *errbuf, size_t errcap);
 

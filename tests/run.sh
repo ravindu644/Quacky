@@ -41,6 +41,11 @@ for qk in cases/*.qk; do
         "$QUACKY" -d 0 --fast --hid "$dev" "$qk" >/dev/null 2>&1
         if cmp -s "$dev" "$name.fast.hid"; then ok; else bad "$qk --fast hid bytes"; fi
     fi
+    if [ -f "$name.de.hid" ]; then
+        dev=$TMP/ddev; : > "$dev"
+        "$QUACKY" -d 0 --layout DE --hid "$dev" "$qk" >/dev/null 2>&1
+        if cmp -s "$dev" "$name.de.hid"; then ok; else bad "$qk --layout DE hid bytes"; fi
+    fi
     if [ -f "$name.ultra.hid" ]; then
         dev=$TMP/udev; : > "$dev"
         "$QUACKY" -d 0 --ultra --hid "$dev" "$qk" >/dev/null 2>&1
@@ -124,6 +129,18 @@ m_err=$("$QUACKY" -d 0 --hid "$dev" "$TMP/m.qk" 2>&1 >/dev/null)
 printf 'echo "E"\ntypeln hi\n' > "$TMP/mq.qk"; : > "$dev"
 mq_err=$("$QUACKY" -d 0 --quiet --hid "$dev" "$TMP/mq.qk" 2>&1 >/dev/null)
 [ "$mq_err" = "E" ] && ok || bad "--quiet should silence mirror, keep echo ([$mq_err])"
+
+# --layout DE: a character the layout has no key for (the dead key ^) is a
+# run-time error that names the layout and types nothing; an unknown layout is a
+# usage error (64).
+printf 'type ^\n' > "$TMP/ld.qk"; : > "$dev"
+ld_err=$("$QUACKY" -d 0 --quiet --layout DE --hid "$dev" "$TMP/ld.qk" 2>&1 >/dev/null); rc=$?
+case $ld_err in
+    *"no DE-layout key for U+005E"*) [ "$rc" = 1 ] && [ ! -s "$dev" ] && ok || bad "--layout DE unmappable (exit $rc)" ;;
+    *) bad "--layout DE unmappable message" "$ld_err" ;;
+esac
+"$QUACKY" --layout FR --check "$TMP/ld.qk" >/dev/null 2>&1; rc=$?
+[ "$rc" = 64 ] && ok || bad "--layout FR should be a usage error (exit $rc)"
 
 # Timing and fuzzing: wall-clock sensitive, so local runs only. Measure against
 # an -O2 build, not the ASan one whose start-up cost would blur the tight bounds;

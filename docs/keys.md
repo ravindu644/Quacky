@@ -55,7 +55,8 @@ A few notes:
 
 ## Letters, digits and symbols
 
-Any printable character can be a key too, resolved through a US-QWERTY layout. So these all work:
+Any printable character can be a key too, resolved through the selected [layout](#keyboard-layouts)
+(US QWERTY unless you pass `--layout`). So these all work:
 
 ```
 a
@@ -79,6 +80,34 @@ The first `+` on a line joins the chord; a second `+` is the key itself.
 One edge case: a line that starts with a bare digit is read as a number, not a key. Press a digit on
 its own by writing it after a modifier (`shift + 1`) or type it as text (`type 1`). A single letter
 on its own line is fine (`a` presses the A key).
+
+## Keyboard layouts
+
+A USB keyboard sends key positions, not characters; the host's own layout setting decides which
+character each key makes. So Quacky has to know the host's layout to pick the right keys, and
+`--layout` tells it:
+
+```sh
+quacky --layout DE --hid /dev/hidg0 script.qk
+```
+
+| Layout | What it covers |
+|---|---|
+| `US` (default) | US QWERTY: every printable ASCII character. |
+| `DE` | German QWERTZ (ISO): ASCII except `^` and `` ` ``, plus `ä ö ü Ä Ö Ü ß § ° ² ³ µ €`. `@ € ~ { [ ] } \ \| ² ³ µ` go through AltGr. |
+
+- **The host must already use that layout.** Quacky cannot change it; with the wrong one set, the
+  host types the wrong characters.
+- **`DE` is the Windows and Linux German layout.** macOS's German layout puts `@ { [ ] } \ | ~` on
+  different Option keys and swaps the `<` and `^` keys on ISO keyboards, so on a Mac those
+  characters come out wrong. Letters, umlauts and the shifted number row are the same.
+- **Dead keys are left out.** On German QWERTZ `^`, `` ` `` and `´` type nothing until the next key,
+  so Quacky reports them as an error instead of guessing what the host composes.
+- **Single-character keys in a chord follow the layout too.** With `--layout DE`, `ctrl + z` presses
+  the key a German host calls Z, and `ctrl + /` becomes Ctrl+Shift+7. Named keys (`enter`, `f5`,
+  `minus`) are positions and do not change.
+- A character the layout has no key for stops a `--hid` run with `no DE-layout key for U+XXXX` (or
+  `US`). A dry run writes it as-is, so check scripts with a real run against a test host.
 
 ## Holding keys
 

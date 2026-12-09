@@ -230,7 +230,7 @@ Enter" the default and keeps a hidden Enter out of `type`.
 `typeln_file` appends a trailing newline. The path `expr` is a string, resolved **relative to the
 running script's directory** (an absolute path is used as-is). The file must be properly encoded
 UTF-8 text with no NUL byte, so a binary file is rejected rather than typed. That confirms the file
-is text; whether each character has a US-layout key is the separate run-time check `type` already
+is text; whether each character has a key on the selected layout is the separate run-time check `type` already
 makes in the HID backend (§6), not a parse-time one.
 
 Resolution and validation happen in two places, keyed on whether the path is a compile-time
@@ -296,7 +296,7 @@ f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 … f24
 ```
 
 The End key is spelled `endkey` because `end` is reserved for closing a `func` block. A single
-letter or digit in key position (`c`, `4`) is mapped through the same US table as `type`
+letter or digit in key position (`c`, `4`) is mapped through the same layout table as `type`
 (§6.4), so `ctrl + c` and `alt + 4` work. Usage numbers are listed in Appendix A of 05.
 
 ### 6.2 Chords
@@ -314,7 +314,7 @@ shift + tab
 - Modifiers in the chord are OR'd into the report's modifier byte; the non-modifier keys fill
   the key slots. At most **6** non-modifier keys (boot-protocol rollover); more is a runtime
   error.
-- If a letter/digit key needs Shift on the US layout (`$`, `A`), that Shift is merged with any
+- If a letter/digit key needs Shift on the selected layout (`$`, `A`), that Shift is merged with any
   modifiers you wrote.
 - A lone named key (`enter`) is just a one-key chord.
 
@@ -337,12 +337,12 @@ release shift            # types three Shift+Down, i.e. a downward selection
 
 ### 6.4 Typing text as keys
 
-In HID output each code point produced by `type` is looked up in a US-QWERTY
-character → (modifier, usage) table and emitted as a press then a release. `\n` presses
+In HID output each code point produced by `type` is looked up in the selected layout's
+character → (modifier, usage) table (US QWERTY by default, German QWERTZ with `--layout DE`) and emitted as a press then a release. `\n` presses
 `enter`, `\t` presses `tab`. Uppercase and shifted symbols carry the Shift bit; there is no
-runtime shift logic, the table holds it. A code point with no US-layout key is a runtime error
-in HID mode (`no US-layout key for U+XXXX`); in transcript mode it is written verbatim. One
-documented hook (05) allows alternate layout tables later. v1 ships US QWERTY only.
+runtime shift logic, the table holds it. A code point with no key on that layout is a runtime
+error in HID mode (`no US-layout key for U+XXXX`, `DE` under `--layout DE`); in transcript mode
+it is written verbatim. The layout tables and their rules are in 05 §4.
 
 ### 6.5 Pacing: `delay`, `keydelay` and `repeat`
 

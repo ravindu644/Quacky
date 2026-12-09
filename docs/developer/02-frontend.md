@@ -176,7 +176,7 @@ parse_chord:
         resolve the current token as a key:
             T_IDENT that is a modifier name → OR its bit into c.mod
             T_IDENT that is a named key      → look up its usage, append to c.usages
-            T_IDENT of length 1 / T_INT of one digit → US char map (keys.c) → merge mod, append usage
+            T_IDENT of length 1 / T_INT of one digit → selected layout's char map (keys.c) → merge mod, append usage
             otherwise → syntax error "unknown key 'X'"
         if next token is '+' : consume it and continue
         else break

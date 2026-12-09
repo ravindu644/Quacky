@@ -1,7 +1,7 @@
 # 05 · Output and timing
 
-All I/O lives in one module, `output.c`. It owns the file descriptor, the clock, the US
-keymap, and the persistent held-key state. The language layer (03) never touches bytes; it
+All I/O lives in one module, `output.c`. It owns the file descriptor, the clock, the
+keymap lookups, and the persistent held-key state. The language layer (03) never touches bytes; it
 calls `out_type`, `out_chord`, `out_hold`, `out_release`, `out_sleep_ms` and
 `out_set_default_delay`, and the module decides whether that becomes HID reports or a
 transcript.
@@ -148,7 +148,7 @@ this layer). For each code point it waits one tick, then:
 
 | Backend | `out_type` code point | `out_chord` / `out_hold` / `out_release` |
 |---|---|---|
-| **HID** | look up (mod, usage) in the US map (§4); press then release. Unmapped → runtime error `no US-layout key for U+XXXX` | build the report from `mods` + `usages`, press then release; `hold`/`release` mutate the held set and re-emit it |
+| **HID** | look up (mod, usage) in the selected layout's map (§4); press then release. Unmapped → runtime error `no US-layout key for U+XXXX` (`DE` under `--layout DE`) | build the report from `mods` + `usages`, press then release; `hold`/`release` mutate the held set and re-emit it |
 | **transcript** | write the code point's bytes verbatim (so existing `type` golden files are unchanged) | write a tag: `[ctrl + c]`, `[hold shift]`, `[release shift]`, `[release all]`, each on its own line |
 
 ```c
@@ -165,14 +165,36 @@ Short writes are real on pipes/FIFOs when a signal arrives mid-write; a device n
 file short-writes only on error. The loop costs nothing and removes both cases. musl's `write`
 is a direct syscall wrapper (`musl/src/unistd/write.c:4-7`), nothing hidden.
 
-## 4. The US keymap and HID usages
+## 4. The keymaps and HID usages
 
 A static table maps each printable US-ASCII code point to `{ modifier, usage }`. Uppercase and
 shifted symbols carry the Shift bit in the modifier field; there is no runtime shift logic. A
 few control characters map to named keys so `type` works end to end: `\n` → `enter` (0x28),
 `\t` → `tab` (0x2b), `\b` → `backspace` (0x2a). Everything else with no US key is the runtime
-error above. The table lives in `keys.c` next to the key-name table; a second layout would be a
-second table behind the same lookup (the documented hook; v1 is US only).
+error above. The table lives in `keys.c` next to the key-name table.
+
+**Layouts.** `--layout DE` switches `char_key` to a German QWERTZ (ISO) table, behind the same
+lookup, so the parser and both `type` paths pick it up with no other change. HID carries key
+positions and the host's layout turns them into glyphs, so the flag has to match the host; Quacky
+cannot detect or change it. Decisions:
+
+- **Picked once, before parsing.** `main` calls `key_set_layout` while reading flags, so the parser's
+  chord resolution and `out_type` agree. Single-character chord keys follow the layout (`ctrl + z`
+  presses the key a German host reads as Z); named keys are positions and never move. A flag, not
+  a statement: the host's layout is a property of the target, not of the script.
+- **Only shared keys fall back to US.** Letters (bar Y/Z, which swap), digits, space and the
+  control characters sit on the same keys in both layouts and reuse the US table. Every other
+  character is listed in the DE table or is unmappable; falling back to a US punctuation usage
+  would type a different glyph on the host.
+- **AltGr is `0x40`,** the right-Alt bit, as the existing `altgr` modifier already sends.
+- **Windows and Linux positions only.** macOS's German layout reaches the third-level symbols with
+  Option on other keys (`@` is Option+L) and swaps usages 0x35 and 0x64 on ISO keyboards. A Mac
+  table would be a third layout; nobody has asked for it, so DE documents the limit instead.
+- **Dead keys are rejected.** `^`, `` ` `` and `´` type nothing on their own on a German host;
+  sending them would compose with whatever comes next. They are unmappable instead.
+- **The error names the layout** (`no DE-layout key for U+XXXX`) via `key_layout_name`.
+
+A further layout is another `xx_char_key` table and one more name in `key_set_layout`.
 
 **Representative usages (USB HID Usage Page 0x07):**
 

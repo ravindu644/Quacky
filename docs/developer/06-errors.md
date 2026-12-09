@@ -84,7 +84,7 @@ panic-mode synchronisation is an upgrade, not a need.)
 | no value | `function 'f' returned no value` |
 | unknown function | `undefined function 'f'` |
 | depth | `recursion too deep (limit 200)` |
-| unmappable char (HID only) | `no US-layout key for U+XXXX` |
+| unmappable char (HID only) | `no US-layout key for U+XXXX` (`DE` under `--layout DE`) |
 | release unheld key | `release of key that is not held: 'X'` |
 | repeat no action | `repeat with no preceding action` |
 | output | `output error: <strerror>` |
