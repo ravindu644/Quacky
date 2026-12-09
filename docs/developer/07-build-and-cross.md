@@ -37,10 +37,12 @@ LDFLAGS := -static -Wl,--gc-sections
 - `-Wconversion` is what catches `size_t` → `int` and `int64_t` → `long` narrowing on the 32-bit targets at compile time, instead of at 3 a.m. on an armhf box.
 - `-static` with musl has none of glibc's static pitfalls: no NSS/`dlopen` for name lookup (we do none anyway), no locale files needed. `dlopen` itself is unavailable in a static musl binary, which is irrelevant here.
 - Debug build: `make debug-hardened` compiles with the host `cc` (glibc) and
-  `-O0 -g -fsanitize=address,undefined`, into `output/quacky-hardened`; the tests run it. UBSan is
-  the cheap way to prove the `int_op` wraparound claims in 04 §4. It omits `-fsanitize=leak` on
-  purpose: a syntax error exits without freeing the arena by design, which the leak checker would
-  flag. `make native` is a plain static musl build, not instrumented.
+  `-O0 -g -fsanitize=address,undefined -fno-sanitize-recover=all`, into `output/quacky-hardened`;
+  the tests run it. UBSan is the cheap way to prove the `int_op` wraparound claims in 04 §4. The
+  no-recover flag makes any UB abort with a non-zero exit; by default UBSan prints and carries on
+  with exit 0, so UB on a path whose stderr no test compares would pass the suite. It omits
+  `-fsanitize=leak` on purpose: a syntax error exits without freeing the arena by design, which the
+  leak checker would flag. `make native` is a plain static musl build, not instrumented.
 
 ## 3. Makefile
 

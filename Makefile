@@ -166,10 +166,12 @@ riscv64:
 # A host build (glibc) with sanitizers, for the test suite. Not static musl.
 # No -fsanitize=leak: a syntax error exits without freeing the arena by design,
 # which the leak checker would flag and fail the error-case tests.
+# -fno-sanitize-recover: UBSan otherwise prints and carries on with exit 0, so
+# UB on a path whose stderr no test compares would pass the suite.
 debug-hardened:
 	@echo "[*] Building hardened debug binary..."
 	@mkdir -p $(OUT_DIR)
-	$(Q)$(CC) $(CSTD) $(CWARN) $(INC) -g -O0 -fsanitize=address,undefined \
+	$(Q)$(CC) $(CSTD) $(CWARN) $(INC) -g -O0 -fsanitize=address,undefined -fno-sanitize-recover=all \
 		$(SRCS) -o $(OUT_DIR)/$(BINARY_NAME)-hardened
 	@echo "[+] Hardened binary built: $(OUT_DIR)/$(BINARY_NAME)-hardened"
 

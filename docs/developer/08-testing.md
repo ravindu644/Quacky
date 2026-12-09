@@ -91,7 +91,7 @@ armhf, because they are the 32-bit targets where `long`/`size_t` bugs surface.
 
 ## 4. Sanitizers and fuzzing
 
-- `make native` (07 §2) builds with ASan + UBSan; run the golden suite under it. UBSan is the proof that `int_op` has no signed overflow.
+- `make debug-hardened` (07 §2) builds with ASan + UBSan, with recovery off so any UB fails the run; the golden suite runs under it. UBSan is the proof that `int_op` has no signed overflow.
 - Cheap fuzzing without tooling: a 30-line script that mutates `tests/cases/*.qk` bytes randomly and asserts the interpreter exits 0, 1 or 2 and never crashes (exit ≥ 128). Run with `-d 0` and a `timeout 2` wrapper (a mutated `while true` loop is expected and fine).
 - `afl++`/`libFuzzer` are upgrades; the entry point is `parse(const char *src, size_t len)`, which is already a pure function.
 
