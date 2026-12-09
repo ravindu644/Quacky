@@ -12,6 +12,8 @@ CC ?= cc
 # `make bump` rewrites it. versionCode follows the siblings: major*1000 + minor*100 + patch*10.
 VERSION := $(shell grep "define QUACKY_VERSION" $(SRC_DIR)/include/quacky.h | awk '{print $$3}' | tr -d '"')
 VERSION_CODE := $(shell echo $(VERSION) | awk -F. '{print $$1*1000 + $$2*100 + $$3*10}')
+# Commit the build came from, -dirty with uncommitted changes, unknown outside git
+GIT_REV := $(or $(shell git describe --always --dirty --exclude='*' 2>/dev/null),unknown)
 NPROC   := $(shell nproc 2>/dev/null || echo 4)
 
 # V=1 shows full commands, V=0 (default) shows kernel-style short logs.
@@ -45,6 +47,16 @@ ARCH := $(shell $(CC) -dumpmachine 2>/dev/null | cut -d'-' -f1 | \
 
 OBJ_DIR = $(OUT_DIR)/.obj/$(ARCH)
 OBJS    = $(SRCS:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
+
+# CFLAGS changes are not tracked, so a stamp that is rewritten only when the
+# commit changes is what makes main.o pick up a new GIT_REV
+GIT_REV_STAMP = $(OBJ_DIR)/git-rev
+$(GIT_REV_STAMP): FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(GIT_REV)' | cmp -s - $@ || echo '$(GIT_REV)' > $@
+$(OBJ_DIR)/main.o: $(GIT_REV_STAMP)
+$(OBJ_DIR)/main.o: CFLAGS += -DQUACKY_GIT_REV='"$(GIT_REV)"'
+FORCE:
 
 # -MMD writes a .d per object, pulled in here, so editing a header rebuilds only
 # what includes it (no `make clean` needed).
@@ -172,6 +184,7 @@ debug-hardened:
 	@echo "[*] Building hardened debug binary..."
 	@mkdir -p $(OUT_DIR)
 	$(Q)$(CC) $(CSTD) $(CWARN) $(INC) -g -O0 -fsanitize=address,undefined -fno-sanitize-recover=all \
+		-DQUACKY_GIT_REV='"$(GIT_REV)"' \
 		$(SRCS) -o $(OUT_DIR)/$(BINARY_NAME)-hardened
 	@echo "[+] Hardened binary built: $(OUT_DIR)/$(BINARY_NAME)-hardened"
 

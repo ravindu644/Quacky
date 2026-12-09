@@ -37,10 +37,10 @@ static void print_banner(FILE *f) {
   fprintf(f,
           C_BOLD "Quacky v%s - %s" C_RESET "\n"
                  "by " C_CYAN "%s" C_RESET "\n"
-                 "\n" C_BLUE "%s" C_RESET "\n" C_DIM "Built on: %s %s" C_RESET
-                 "\n",
+                 "\n" C_BLUE "%s" C_RESET "\n" C_DIM
+                 "Built on: %s %s (%s)" C_RESET "\n",
           QUACKY_VERSION, QUACKY_TAGLINE, QUACKY_AUTHOR, QUACKY_URL, __DATE__,
-          __TIME__);
+          __TIME__, QUACKY_GIT_REV);
 }
 
 static char *read_file(const char *path) {
