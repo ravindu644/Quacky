@@ -1,0 +1,55 @@
+# case/esac: strings, alternatives, ints, a parenthesised pattern, default,
+# no match, nesting, a function, break, and a subject evaluated once
+const MAX = 10
+func pick
+  typeln picked
+  return "b"
+end
+func kind v
+  case v in
+    "a" | "A")
+      return "letter a"
+    0 | -1)
+      return "small int"
+    (MAX))
+      return "max"
+    true)
+      return "bool"
+    *)
+      return "other"
+  esac
+end
+for x in -1 .. 1 do
+  typeln ${kind(x)}
+done
+typeln ${kind("A")}
+typeln ${kind(MAX)}
+typeln ${kind(true)}
+typeln ${kind("5")}
+case pick() in
+  "a")
+    typeln wrong
+  "b")
+    typeln b once
+esac
+case 42 in
+  1)
+    typeln never
+esac
+typeln no-match-ok
+case "x" in "x") enter ; ctrl + c ;; "y") tab ;; esac
+for i in 1 .. 5 do
+  case i in
+    3)
+      break
+    2)
+      continue
+  esac
+  case i % 2 in
+    1)
+      case "in" in
+        "in")
+          typeln odd $i
+      esac
+  esac
+done

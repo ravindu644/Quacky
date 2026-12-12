@@ -1,0 +1,4 @@
+2
+cases/errors/syn_case_default_last.qk:4:3: error: '*)' must be the last case branch
+    1)
+    ^

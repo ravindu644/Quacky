@@ -139,6 +139,7 @@ typedef struct {
   int nimported, imported_cap;
   int import_depth; /* bounds nested-import recursion */
   int for_counter;  /* makes hidden loop-end names unique */
+  int case_counter; /* makes hidden case-subject names unique */
   bool check;       /* --check mode: warn on things we cannot check */
 } Parser;
 
@@ -234,7 +235,8 @@ static void skip_seps(Parser *p) {
 }
 
 static bool is_closer_kw(TokKind k) {
-  return k == T_FI || k == T_DONE || k == T_END || k == T_ELIF || k == T_ELSE;
+  return k == T_FI || k == T_DONE || k == T_END || k == T_ELIF || k == T_ELSE ||
+         k == T_ESAC;
 }
 static bool in_closers(TokKind k, const TokKind *closers, int nc) {
   for (int i = 0; i < nc; i++)
@@ -1110,9 +1112,87 @@ static void desugar_for_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
   PUSH(stmts, n, cap, setend);
   PUSH(stmts, n, cap, wh);
 }
+/* A pattern has to start with a token no statement can start with, so a
+   branch body ends exactly where the next pattern begins and `;;` is never
+   needed. A bare name would read as a chord, assignment or call, so it goes in
+   parentheses: `(MAX))`. */
+static const TokKind case_closers[] = {T_ESAC,  T_STRING, T_INT,    T_TRUE,
+                                       T_FALSE, T_MINUS,  T_LPAREN, T_STAR};
+#define N_CASE_CLOSERS ((int)(sizeof case_closers / sizeof case_closers[0]))
+
+static Expr *case_match(Parser *p, Str subj, Token at) {
+  Expr *ref = mk_expr(p, E_VAR, at);
+  ref->name = subj;
+  /* P_BXOR stops in front of `|`, which separates alternatives here */
+  return mk_bin(p, T_EQ, ref, parse_precedence(p, P_BXOR), at);
+}
+
+/* case lowers to the S_IF chain elif already builds. The subject goes into a
+   hidden variable first so it is evaluated once: a capslock_on subject would
+   otherwise be a fresh HID read per compare, and a call could type twice. */
+static void desugar_case_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
+  Token t = p->cur;
+  p_advance(p); /* 'case' */
+  Expr *subj = parse_expr(p);
+  p_expect(p, T_IN, "'in'");
+
+  char buf[32];
+  int ln = snprintf(buf, sizeof buf, "__case_%d", p->case_counter++);
+  if (ln < 0)
+    ln = 0;
+  Str name = {arena_dup(p, buf, (size_t)ln + 1), (size_t)ln};
+  Stmt *set = mk_stmt(p, S_ASSIGN, t);
+  set->assign.name = name;
+  set->assign.value = subj;
+  PUSH(stmts, n, cap, set);
+
+  Stmt *head = NULL, **tail = &head;
+  bool seen_default = false;
+  skip_seps(p);
+  while (!p_check(p, T_ESAC)) {
+    Token pt = p->cur;
+    if (p_check(p, T_EOF))
+      perr(p, pt, "expected 'esac'");
+    if (seen_default)
+      perr(p, pt, "'*)' must be the last case branch");
+    Expr *cond;
+    if (p_match(p, T_STAR)) {
+      /* the default is an if-true, like a bare else in parse_if_chain */
+      cond = mk_expr(p, E_BOOL, pt);
+      cond->bval = true;
+      seen_default = true;
+    } else {
+      if (!in_closers(pt.kind, case_closers, N_CASE_CLOSERS))
+        perr(p, pt, "expected a case pattern (put a bare name in parentheses)");
+      cond = case_match(p, name, pt);
+      while (p_check(p, T_PIPE)) {
+        Token op = p->cur;
+        p_advance(p);
+        Expr *alt = mk_expr(p, E_OR, op);
+        alt->bin.a = cond;
+        alt->bin.b = case_match(p, name, p->cur);
+        cond = alt;
+      }
+    }
+    p_expect(p, T_RPAREN, "')' after the case pattern");
+    Stmt *s = mk_stmt(p, S_IF, pt);
+    s->iff.cond = cond;
+    s->iff.then_b = parse_block(p, case_closers, N_CASE_CLOSERS);
+    s->iff.else_s = NULL;
+    *tail = s;
+    tail = &s->iff.else_s;
+  }
+  p_advance(p); /* 'esac' */
+  if (head)
+    PUSH(stmts, n, cap, head);
+}
 static void parse_statement_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
   if (p_check(p, T_FOR)) {
     desugar_for_into(p, stmts, n, cap);
+    return;
+  }
+  if (p_check(p, T_CASE)) {
+    desugar_case_into(p, stmts, n, cap);
     return;
   }
   Stmt *s = parse_statement(p);

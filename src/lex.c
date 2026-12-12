@@ -54,6 +54,8 @@ static TokKind keyword_kind(const char *s, int len) {
       {"elif", T_ELIF},
       {"else", T_ELSE},
       {"fi", T_FI},
+      {"case", T_CASE},
+      {"esac", T_ESAC},
       {"while", T_WHILE},
       {"do", T_DO},
       {"done", T_DONE},
@@ -384,6 +386,10 @@ const char *tok_kind_name(TokKind k) {
     return "T_ELSE";
   case T_FI:
     return "T_FI";
+  case T_CASE:
+    return "T_CASE";
+  case T_ESAC:
+    return "T_ESAC";
   case T_WHILE:
     return "T_WHILE";
   case T_DO:

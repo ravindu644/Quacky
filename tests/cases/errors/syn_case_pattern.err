@@ -1,0 +1,4 @@
+2
+cases/errors/syn_case_pattern.qk:3:3: error: expected a case pattern (put a bare name in parentheses)
+    x)
+    ^

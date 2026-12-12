@@ -29,7 +29,7 @@ interpreters work.
 ### Keywords (reserved everywhere, cannot be variable names)
 
 ```
-if then elif else fi while do done for in func end return break continue
+if then elif else fi case esac while do done for in func end return break continue
 const true false sleep type typeln type_file typeln_file import hold release delay keydelay
 fastmode ultramode repeat echo exit capslock_on numlock_on scrolllock_on host_os
 ```
@@ -57,6 +57,7 @@ statement   = assignment
             | if_stmt
             | while_stmt
             | for_stmt
+            | case_stmt
             | func_decl
             | return_stmt
             | "break"
@@ -99,6 +100,10 @@ if_stmt     = "if" expr "then" block
               "fi" ;
 while_stmt  = "while" expr "do" block "done" ;
 for_stmt    = "for" IDENT "in" expr ".." expr "do" block "done" ;   (* inclusive range, optional feature *)
+case_stmt   = "case" expr "in" { sep } { pattern { "|" pattern } ")" block }
+              [ "*" ")" block ] "esac" ;                              (* first match wins, §4.7 *)
+pattern     = expr ;                                                  (* above "|" precedence; must start with
+                                                                         STRING, INT, "-", "true", "false" or "(" *)
 func_decl   = "func" IDENT { IDENT } sep block "end" ;                (* top level only *)
 return_stmt = "return" [ expr ] ;
 sleep_stmt  = "sleep" expr ;                                          (* milliseconds *)
@@ -114,7 +119,7 @@ primary     = INT | STRING | "true" | "false" | IDENT
             | "(" expr ")" ;
 ```
 
-Block-closing keywords (`then do done fi elif else end`) have no prefix or infix rule in the
+Block-closing keywords (`then do done fi elif else end esac`) have no prefix or infix rule in the
 expression parser, so an expression naturally stops in front of them. That is what makes
 `while i < 3 do` and `if i == 1 then typeln one` work without parentheses.
 
@@ -199,6 +204,7 @@ error. Shell users write `if n != 0 then`, which is the intended style.
 - `break` / `continue` are legal only inside `while`/`for`; elsewhere a **syntax** error.
 - `return` outside a function is a syntax error.
 - `for v in a..b` iterates `v = a, a+1, …, b` inclusive; if `a > b` the body never runs. The loop variable is a normal variable (persists after the loop). It desugars to `while` in the parser.
+- `case e in p1 | p2) ... *) ... esac` desugars in the parser to `__case_N = e` followed by an `if`/`elif` chain of `__case_N == p` tests (alternatives joined with `||`, `*)` as the final `else`), so `e` is evaluated once and there is no AST node or evaluator code for it. A pattern must start with a token that cannot start a statement (a literal, `-` or `(`); that is how a branch body ends at the next pattern without `;;`, and why a bare name needs parentheses. `*)` after another branch is a syntax error, since it would shadow everything below it.
 - `exit [expr]` stops the whole run at once (through any function call or loop, and past the caller), with no error diagnostic. The code is `expr` if given (an int 0..255; out of range is a runtime error) else 0; the process ends with that code. It is allowed anywhere, including top level. Internally it is a distinct status (`ST_EXIT`) that unwinds like `ST_ERR` but maps to a clean exit; held keys are still released on the way out. There is no built-in `abort`: `echo` + `exit` is the whole of it.
 
 ### 4.8 `sleep expr`

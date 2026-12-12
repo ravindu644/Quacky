@@ -20,6 +20,8 @@ typedef enum {
   T_ELIF,
   T_ELSE,
   T_FI,
+  T_CASE,
+  T_ESAC,
   T_WHILE,
   T_DO,
   T_DONE,

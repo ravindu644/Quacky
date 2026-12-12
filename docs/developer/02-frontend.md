@@ -93,6 +93,8 @@ parse_statement: switch cur.kind:
     T_IF        → parse_if
     T_WHILE     → parse_while
     T_FOR       → parse_for  (desugar to: v = a; __end = b; while v <= __end do body; v = v + 1 done)
+    T_CASE      → desugar to: __case_N = e; if __case_N == p1 then ... elif ... else (for *) ... fi
+                  (branch blocks close on esac or a pattern-start token: STRING INT TRUE FALSE - ( *)
     T_FUNC      → parse_func (error if depth > 0: "functions must be top level")
     T_RETURN    → error if not inside func; optional expr if next token is not a sep/closer
     T_BREAK/CONTINUE → error if loop_depth == 0
@@ -106,7 +108,7 @@ parse_block(closers...): skip_seps; while cur ∉ closers: parse_statement; expe
 ```
 
 - `parse_if` loops on `T_ELIF`, building a chain of `IF` nodes where the `else` branch is the next `IF`. `elif` has no node type of its own.
-- Statement terminator rule: after a statement the parser requires `T_NEWLINE`, `T_SEMI`, or a block-closing keyword (`fi`, `done`, `end`, `elif`, `else`). That is what allows `if x then type a fi` on one line.
+- Statement terminator rule: after a statement the parser requires `T_NEWLINE`, `T_SEMI`, or a block-closing keyword (`fi`, `done`, `end`, `elif`, `else`, `esac`). That is what allows `if x then type a fi` on one line.
 - The parser tracks `loop_depth` and `in_func` counters so `break`/`continue`/`return` placement errors are **syntax** errors, caught before anything runs.
 
 ### 4.2 Expressions: Pratt

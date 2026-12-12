@@ -1,0 +1,4 @@
+2
+cases/errors/syn_case_unclosed.qk:4:1: error: expected 'esac'
+  
+  ^

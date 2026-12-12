@@ -33,6 +33,7 @@ the full list of key names you can press.
   - [Detecting the OS](#detecting-the-os)
 - [Printing to the terminal: `echo`](#printing-to-the-terminal-echo)
 - [Conditions: if, elif, else](#conditions-if-elif-else)
+- [Choosing by value: case](#choosing-by-value-case)
 - [Loops: while and for](#loops-while-and-for)
 - [Functions](#functions)
 - [Stopping early: `exit`](#stopping-early-exit)
@@ -391,6 +392,30 @@ else
 fi
 ```
 
+## Choosing by value: case
+
+`case` runs the first branch whose pattern equals the value, and is closed with `esac`. The value is
+worked out once, so a `case host_os in` probes the host a single time.
+
+```
+case host_os in
+  "windows")
+    super + r
+  "linux" | "Linux")
+    ctrl + alt + t
+  *)
+    echo "unknown host"
+esac
+```
+
+- A pattern is a string, a number (`-1` too), `true` or `false`. For anything else, a variable or a
+  constant included, put it in parentheses: `(MAX))`.
+- `|` gives a branch several patterns. `*)` is the default and must be the last branch.
+- Matching is `==`, so `"5"` never matches `5`. With no match and no `*)`, nothing runs.
+- A branch ends where the next pattern starts, so no `;;` is needed. It is allowed, but it is only
+  two `;`, and after a `type`/`typeln` it is typed: `typeln hi ;;` types `hi ;;`.
+- `break`, `continue` and `return` inside a branch act on the loop or function around the `case`.
+
 ## Loops: while and for
 
 `while` runs its body while a bool condition holds, between `do` and `done`:
@@ -546,6 +571,7 @@ A short list of rules that surprise people:
 - **No implicit conversions** except that `+` with a string turns the other side into text.
 - **`a & b == 0` means `a & (b == 0)`** because of C precedence. Parenthesise: `(a & b) == 0`.
 - **The End key is `endkey`**, because `end` is a keyword.
+- **A bare name is not a `case` pattern.** `MAX)` reads as keys or a call; write `(MAX))`.
 - **`type` does not press Enter; `typeln` does.** Reach for `typeln` when you want a line and Enter.
 - **`type`/`typeln` keep spaces** after the first one.
 - **A `type`/`typeln` must be last on its line.** It reads to the end of the line, so `type x ; enter`
