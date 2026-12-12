@@ -105,7 +105,7 @@ quacky --layout DE --hid /dev/hidg0 script.qk
   so Quacky reports them as an error instead of guessing what the host composes.
 - **Single-character keys in a chord follow the layout too.** With `--layout DE`, `ctrl + z` presses
   the key a German host calls Z, and `ctrl + /` becomes Ctrl+Shift+7. Named keys (`enter`, `f5`,
-  `minus`) are positions and do not change.
+  `tab`) are positions and do not change.
 - A character the layout has no key for stops a `--hid` run with `no DE-layout key for U+XXXX` (or
   `US`). A dry run writes it as-is, so check scripts with a real run against a test host.
 

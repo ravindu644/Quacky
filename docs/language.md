@@ -470,7 +470,7 @@ func open_terminal
   if os == "windows" then
     super + r ; typeln cmd
   elif os == "linux" then
-    super ; type terminal ; enter
+    super ; typeln terminal
   else
     echo "open_terminal: unsupported host $os"
     exit 1

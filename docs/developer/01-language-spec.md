@@ -23,7 +23,7 @@ interpreters work.
 | Block comment | `#[` … `]#`, may span lines, does **not** nest. Unterminated → syntax error at the opening `#[`. |
 | Identifiers | `[A-Za-z_][A-Za-z0-9_]*`, case-sensitive. |
 | Integers | decimal `[0-9]+`, hex `0x[0-9a-fA-F]+`, binary `0b[01]+`. Out of int64 range → syntax error. |
-| Strings | `"..."` on one line. Escapes: `\\ \" \n \t \r \e \$ \xHH \0NNN`. Unknown escape → syntax error. |
+| Strings | `"..."` on one line. Escapes: `\\ \" \n \t \r \e \a \b \v \f \xHH \0NNN` (`\$` and `\c` work only in a `type` line and `echo`). Unknown escape → syntax error. |
 | Booleans | `true`, `false`. |
 
 ### Keywords (reserved everywhere, cannot be variable names)
