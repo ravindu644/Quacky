@@ -13,6 +13,11 @@ host's lock-key LEDs; unlike the others it cannot be dry-run (it needs a real ho
 `--hid`. For everyday use the built-in `host_os` keyword does the same detection in one line and
 faster (`typeln Detected OS: ${host_os}`); `os-detect.qk` is kept as a worked example of the lock-key
 reads it is built on.
+[`morse.qk`](../examples/morse.qk) is the silly one: an importable module that blinks Morse code
+on the host's Caps Lock light, with `case` for the code table and `for c in s` to walk the message.
+[`morse-demo.qk`](../examples/morse-demo.qk) is the whole program that uses it:
+`import morse.qk`, then `morseCode("Hello World")`. Like `os-detect.qk` it reads the host's LEDs,
+so run it with `--hid`.
 
 ## 1. Hello
 

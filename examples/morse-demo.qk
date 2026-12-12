@@ -1,0 +1,2 @@
+import morse.qk
+morseCode("Hello World")

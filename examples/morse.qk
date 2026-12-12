@@ -1,0 +1,129 @@
+# Blink Morse code on the host's Caps Lock light. Needs Quacky v1.6.0+ and --hid.
+#
+#   import morse.qk
+#   morseCode("Hello World")          # 200 ms units, about 6 WPM
+#   morseCodeAt("Hello World", 100)   # your own unit, in ms
+#
+# Only func and const, so importing types nothing; morse_ names keep it off your
+# globals. Each press checks the LED first, so a dropped tap heals at the next
+# symbol. macOS ignores short Caps Lock taps.
+
+const MORSE_UNIT = 200
+
+# press only if the light is wrong
+func morse_led want
+  if capslock_on != want then capslock fi
+end
+
+# one letter's pattern, then the 3-unit letter gap
+func morse_blink code unit
+  for morse_sym in code do
+    morse_led(true)
+    case morse_sym in
+      ".")
+        sleep unit
+      "-")
+        sleep unit * 3
+    esac
+    morse_led(false)
+    sleep unit
+  done
+  sleep unit * 2
+end
+
+func morseCode msg
+  morseCodeAt(msg, MORSE_UNIT)
+end
+
+func morseCodeAt msg unit
+  morse_was_on = capslock_on
+  # a lit light goes dark for a word gap first
+  if morse_was_on then morse_led(false) ; sleep unit * 7 fi
+  morse_space = true    # skip leading spaces
+  for morse_c in msg do
+    if morse_c == " " then
+      # 3 + 4 = the 7-unit word gap; runs of spaces count once
+      if !morse_space then sleep unit * 4 fi
+      morse_space = true
+      continue
+    fi
+    morse_space = false
+    case morse_c in
+      "A" | "a")
+        morse_blink(".-", unit)
+      "B" | "b")
+        morse_blink("-...", unit)
+      "C" | "c")
+        morse_blink("-.-.", unit)
+      "D" | "d")
+        morse_blink("-..", unit)
+      "E" | "e")
+        morse_blink(".", unit)
+      "F" | "f")
+        morse_blink("..-.", unit)
+      "G" | "g")
+        morse_blink("--.", unit)
+      "H" | "h")
+        morse_blink("....", unit)
+      "I" | "i")
+        morse_blink("..", unit)
+      "J" | "j")
+        morse_blink(".---", unit)
+      "K" | "k")
+        morse_blink("-.-", unit)
+      "L" | "l")
+        morse_blink(".-..", unit)
+      "M" | "m")
+        morse_blink("--", unit)
+      "N" | "n")
+        morse_blink("-.", unit)
+      "O" | "o")
+        morse_blink("---", unit)
+      "P" | "p")
+        morse_blink(".--.", unit)
+      "Q" | "q")
+        morse_blink("--.-", unit)
+      "R" | "r")
+        morse_blink(".-.", unit)
+      "S" | "s")
+        morse_blink("...", unit)
+      "T" | "t")
+        morse_blink("-", unit)
+      "U" | "u")
+        morse_blink("..-", unit)
+      "V" | "v")
+        morse_blink("...-", unit)
+      "W" | "w")
+        morse_blink(".--", unit)
+      "X" | "x")
+        morse_blink("-..-", unit)
+      "Y" | "y")
+        morse_blink("-.--", unit)
+      "Z" | "z")
+        morse_blink("--..", unit)
+      "0")
+        morse_blink("-----", unit)
+      "1")
+        morse_blink(".----", unit)
+      "2")
+        morse_blink("..---", unit)
+      "3")
+        morse_blink("...--", unit)
+      "4")
+        morse_blink("....-", unit)
+      "5")
+        morse_blink(".....", unit)
+      "6")
+        morse_blink("-....", unit)
+      "7")
+        morse_blink("--...", unit)
+      "8")
+        morse_blink("---..", unit)
+      "9")
+        morse_blink("----.", unit)
+      *)
+        echo "morseCode: skipping '$morse_c'"
+    esac
+  done
+  if morse_was_on then sleep unit * 4 ; morse_led(true) fi
+end
