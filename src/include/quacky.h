@@ -9,6 +9,13 @@
 #define QUACKY_AUTHOR "ravindu644"
 #define QUACKY_URL "https://github.com/ravindu644/Quacky"
 
+/* The Makefile passes the build's commit; a plain cc build of the sources has
+   none to give, so the banner says "unknown", as the Makefile does outside git,
+   instead of the build failing. */
+#ifndef QUACKY_GIT_REV
+#define QUACKY_GIT_REV "unknown"
+#endif
+
 /* ANSI colours for the banner, same palette as the USB Arsenal sibling. */
 #define C_RESET "\033[0m"
 #define C_CYAN "\033[1;36m"
