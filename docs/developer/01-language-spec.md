@@ -99,7 +99,8 @@ if_stmt     = "if" expr "then" block
               [ "else" block ]
               "fi" ;
 while_stmt  = "while" expr "do" block "done" ;
-for_stmt    = "for" IDENT "in" expr ".." expr "do" block "done" ;   (* inclusive range, optional feature *)
+for_stmt    = "for" IDENT "in" expr ".." expr "do" block "done"     (* inclusive range *)
+            | "for" IDENT "in" expr "do" block "done" ;             (* walk a str, one character per pass *)
 case_stmt   = "case" expr "in" { sep } { pattern { "|" pattern } ")" block }
               [ "*" ")" block ] "esac" ;                              (* first match wins, §4.7 *)
 pattern     = expr ;                                                  (* above "|" precedence; must start with
@@ -204,6 +205,7 @@ error. Shell users write `if n != 0 then`, which is the intended style.
 - `break` / `continue` are legal only inside `while`/`for`; elsewhere a **syntax** error.
 - `return` outside a function is a syntax error.
 - `for v in a..b` iterates `v = a, a+1, …, b` inclusive; if `a > b` the body never runs. The loop variable is a normal variable (persists after the loop). It desugars to `while` in the parser.
+- `for v in s` (no `..`) evaluates `s` once, which must be a `str` (else a runtime error), and runs the body once per UTF-8 character with `v` set to that character as a one-character `str`; a malformed byte counts as one character, as in the keymap. An empty string runs zero times. `v` is assigned through the same path as `v = ...`, so scope and `const` rules apply. This is the one `for` form with its own node, `S_FOR_STR`, because there is no indexing to lower it to.
 - `case e in p1 | p2) ... *) ... esac` desugars in the parser to `__case_N = e` followed by an `if`/`elif` chain of `__case_N == p` tests (alternatives joined with `||`, `*)` as the final `else`), so `e` is evaluated once and there is no AST node or evaluator code for it. A pattern must start with a token that cannot start a statement (a literal, `-` or `(`); that is how a branch body ends at the next pattern without `;;`, and why a bare name needs parentheses. `*)` after another branch is a syntax error, since it would shadow everything below it.
 - `exit [expr]` stops the whole run at once (through any function call or loop, and past the caller), with no error diagnostic. The code is `expr` if given (an int 0..255; out of range is a runtime error) else 0; the process ends with that code. It is allowed anywhere, including top level. Internally it is a distinct status (`ST_EXIT`) that unwinds like `ST_ERR` but maps to a clean exit; held keys are still released on the way out. There is no built-in `abort`: `echo` + `exit` is the whole of it.
 

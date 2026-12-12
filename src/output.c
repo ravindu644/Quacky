@@ -326,7 +326,7 @@ static Status emit_marker(Output *o, const char *verb, const Str *text,
    (>= 1) and sets *cp. A malformed lead, a bad continuation, or a scalar
    truncated at the end passes through as a single raw byte: this layer never
    errors on bytes, only the keymap does. */
-static int decode_utf8(const char *bytes, size_t len, size_t i, uint32_t *cp) {
+int decode_utf8(const char *bytes, size_t len, size_t i, uint32_t *cp) {
   unsigned char b = (unsigned char)bytes[i];
   int cplen;
   uint32_t c;

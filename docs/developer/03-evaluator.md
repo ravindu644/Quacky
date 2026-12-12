@@ -125,6 +125,7 @@ Two cross-statement behaviours live here rather than in the output module:
 | `S_ASSIGN` / `S_CONST` | eval, then `assign` / `const` |
 | `S_IF` | eval cond → must be bool → `exec_block(then)` or recurse into `else_s` |
 | `S_WHILE` | loop: eval cond (bool); `s = exec_block(body)`; `ST_BREAK` → return OK; `ST_CONTINUE` → continue; other non-OK → propagate |
+| `S_FOR_STR` | eval `str` once (must be str, held by its own reference); per UTF-8 character (`decode_utf8`): `qstr_from` it, `do_assign` through `set`, `exec_block(body)`, same break/continue/propagate rules as `S_WHILE` |
 | `S_RETURN` | eval optional expr into `I->ret` (or `VAL_NONE`); return `ST_RETURN` |
 | `S_BREAK/CONTINUE` | return the code |
 | `S_SLEEP` | eval → int ≥ 0 else error → `out_sleep_ms(I->out, ms)` (05) |

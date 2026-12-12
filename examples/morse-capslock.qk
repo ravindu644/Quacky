@@ -1,0 +1,113 @@
+# Blink Morse code on the host's Caps Lock LED.
+#
+#   morseCode("Hello World")
+#
+# Needs --hid: it reads the Caps Lock LED so a light that was already on does
+# not invert every blink, and puts it back afterwards. macOS ignores short Caps
+# Lock taps, so blinks get lost there.
+
+const UNIT = 200    # ms per Morse unit; raise it if the host drops blinks
+
+# one pattern like ".-", then the 3-unit gap between letters
+func blink code
+  for sym in code do
+    capslock
+    case sym in
+      ".")
+        sleep UNIT
+      "-")
+        sleep UNIT * 3
+    esac
+    capslock
+    sleep UNIT
+  done
+  sleep UNIT * 2
+end
+
+func morseCode msg
+  was_on = capslock_on
+  if was_on then capslock ; sleep UNIT fi
+  for c in msg do
+    case c in
+      " ")
+        sleep UNIT * 4    # with the letter gap before it, a 7-unit word gap
+      "A" | "a")
+        blink(".-")
+      "B" | "b")
+        blink("-...")
+      "C" | "c")
+        blink("-.-.")
+      "D" | "d")
+        blink("-..")
+      "E" | "e")
+        blink(".")
+      "F" | "f")
+        blink("..-.")
+      "G" | "g")
+        blink("--.")
+      "H" | "h")
+        blink("....")
+      "I" | "i")
+        blink("..")
+      "J" | "j")
+        blink(".---")
+      "K" | "k")
+        blink("-.-")
+      "L" | "l")
+        blink(".-..")
+      "M" | "m")
+        blink("--")
+      "N" | "n")
+        blink("-.")
+      "O" | "o")
+        blink("---")
+      "P" | "p")
+        blink(".--.")
+      "Q" | "q")
+        blink("--.-")
+      "R" | "r")
+        blink(".-.")
+      "S" | "s")
+        blink("...")
+      "T" | "t")
+        blink("-")
+      "U" | "u")
+        blink("..-")
+      "V" | "v")
+        blink("...-")
+      "W" | "w")
+        blink(".--")
+      "X" | "x")
+        blink("-..-")
+      "Y" | "y")
+        blink("-.--")
+      "Z" | "z")
+        blink("--..")
+      "0")
+        blink("-----")
+      "1")
+        blink(".----")
+      "2")
+        blink("..---")
+      "3")
+        blink("...--")
+      "4")
+        blink("....-")
+      "5")
+        blink(".....")
+      "6")
+        blink("-....")
+      "7")
+        blink("--...")
+      "8")
+        blink("---..")
+      "9")
+        blink("----.")
+      *)
+        echo "morseCode: skipping '$c'"
+    esac
+  done
+  if was_on then capslock fi
+end
+
+morseCode("Hello World")

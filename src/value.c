@@ -65,12 +65,13 @@ QStr *str_concat(const QStr *a, const QStr *b) {
   return s;
 }
 
-QStr *qstr_dup(const char *s) {
-  size_t n = strlen(s);
+QStr *qstr_from(const char *p, size_t n) {
   QStr *q = qstr_alloc(n);
-  memcpy(q->data, s, n);
+  memcpy(q->data, p, n);
   return q;
 }
+
+QStr *qstr_dup(const char *s) { return qstr_from(s, strlen(s)); }
 
 Status int_op(TokKind op, int64_t a, int64_t b, int64_t *out,
               const char **err) {

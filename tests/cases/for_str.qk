@@ -1,0 +1,50 @@
+# for c in s: walk a string one character per pass
+for c in "Hi!" do
+  typeln [$c]
+done
+typeln last=$c
+for c in "" do
+  typeln never
+done
+typeln empty-ok last=$c
+s = "abcdef"
+for ch in s do
+  s = "zz"
+  if ch == "b" then continue fi
+  if ch == "e" then break fi
+  type $ch
+done
+typeln
+typeln s=$s
+func count text
+  k = 0
+  for one in text do
+    k = k + 1
+  done
+  return k
+end
+typeln ${count("Grüße")} ${count("a\xffb")} ${count("")}
+func vowels w
+  out = ""
+  for v in w do
+    case v in
+      "a" | "e" | "i" | "o" | "u")
+        out = out + v
+    esac
+  done
+  return out
+end
+typeln ${vowels("quacky types fast")}
+func first w
+  for f in w do
+    return f
+  done
+  return "none"
+end
+typeln ${first("xyz")} ${first("")}
+for a in "ab" do
+  for b in "12" do
+    type $a$b
+  done
+done
+typeln

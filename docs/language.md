@@ -437,6 +437,22 @@ for i in 1 .. 5 do
 done
 ```
 
+With a string after `in` and no `..`, `for` walks the string one character at a time. The loop
+variable is a one-character string. Characters are UTF-8, so `"Grüße"` takes five passes, and the
+string is read once, so changing the variable it came from inside the loop does not change the walk.
+An empty string runs the body zero times.
+
+```
+for c in "Hi!" do
+  case c in
+    "!")
+      enter
+    *)
+      type $c
+  esac
+done
+```
+
 `break` leaves a loop early and `continue` jumps to the next iteration:
 
 ```

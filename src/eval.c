@@ -683,6 +683,39 @@ static Status exec_stmt(Interp *I, Stmt *s) {
         return st;
     }
     break;
+  case S_FOR_STR: {
+    Value src;
+    st = eval_value(I, s->each.str, &src);
+    if (st != ST_OK)
+      return st;
+    if (src.type != VAL_STR) {
+      val_release(src);
+      return rt_error(I, s->line, s->col,
+                      "for ... in needs a str or a range like 1 .. 5, got %s",
+                      vt_name(src.type));
+    }
+    /* src holds its own reference, so the body reassigning the variable the
+       string came from cannot change or free what is being walked. */
+    for (size_t i = 0; i < src.s->len;) {
+      uint32_t cp;
+      size_t n = (size_t)decode_utf8(src.s->data, src.s->len, i, &cp);
+      Value ch = {VAL_STR, .s = qstr_from(src.s->data + i, n)};
+      i += n;
+      st = do_assign(I, s->each.set, ch);
+      val_release(ch);
+      if (st != ST_OK)
+        break;
+      Status b = exec_block(I, s->each.body);
+      if (b == ST_BREAK)
+        break;
+      if (b != ST_CONTINUE && b != ST_OK) {
+        st = b; /* ST_ERR, ST_RETURN or ST_EXIT propagate */
+        break;
+      }
+    }
+    val_release(src);
+    break;
+  }
   case S_RETURN: {
     Value v = (Value){VAL_NONE, .i = 0};
     if (s->expr) {

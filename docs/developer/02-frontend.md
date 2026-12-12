@@ -92,7 +92,8 @@ parse_statement: switch cur.kind:
     T_CONST     → const_decl
     T_IF        → parse_if
     T_WHILE     → parse_while
-    T_FOR       → parse_for  (desugar to: v = a; __end = b; while v <= __end do body; v = v + 1 done)
+    T_FOR       → parse_for  (desugar to: v = a; __end = b; while v <= __end do body; v = v + 1 done;
+                  with no `..` after the first expr: S_FOR_STR {str, body, set = S_ASSIGN to v})
     T_CASE      → desugar to: __case_N = e; if __case_N == p1 then ... elif ... else (for *) ... fi
                   (branch blocks close on esac or a pattern-start token: STRING INT TRUE FALSE - ( *)
     T_FUNC      → parse_func (error if depth > 0: "functions must be top level")
@@ -210,7 +211,7 @@ typedef struct Expr {
     };
 } Expr;
 
-typedef enum { S_ASSIGN, S_CONST, S_IF, S_WHILE, S_RETURN, S_BREAK, S_CONTINUE,
+typedef enum { S_ASSIGN, S_CONST, S_IF, S_WHILE, S_FOR_STR, S_RETURN, S_BREAK, S_CONTINUE,
                S_SLEEP, S_TYPE, S_CALL,
                S_CHORD, S_HOLD, S_RELEASE, S_DELAY, S_REPEAT } StmtKind;
 

@@ -1,0 +1,4 @@
+1
+cases/errors/for_str_not_str.qk:1:1: error: for ... in needs a str or a range like 1 .. 5, got int
+  for c in 5 do
+  ^

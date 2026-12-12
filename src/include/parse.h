@@ -90,6 +90,7 @@ typedef enum {
   S_CONST,
   S_IF,
   S_WHILE,
+  S_FOR_STR,
   S_RETURN,
   S_BREAK,
   S_CONTINUE,
@@ -153,6 +154,12 @@ typedef struct Stmt {
       struct Stmt *step;
     } loop; /* S_WHILE; step: a desugared for's `v = v + 1`, runs after the body
                even on continue, else NULL */
+    struct {
+      Expr *str;
+      struct Block *body;
+      struct Stmt *set;
+    } each; /* S_FOR_STR: set is an S_ASSIGN to the loop variable (value NULL)
+               that the evaluator feeds one character per pass */
     Expr *expr; /* S_RETURN (nullable), S_SLEEP, S_DELAY, S_REPEAT, S_CALL,
                    S_EXIT (nullable) */
     struct {

@@ -16,6 +16,11 @@
 
 typedef enum { OUT_TRANSCRIPT, OUT_HID } OutMode;
 
+/* Decode one UTF-8 scalar at bytes[i] (i < len) into *cp and return its byte
+   length. A malformed or truncated sequence comes back as one raw byte, so a
+   caller stepping through a string always moves forward. */
+int decode_utf8(const char *bytes, size_t len, size_t i, uint32_t *cp);
+
 /* Bit positions in the host's LED output report, the one source of truth for
    the lock-key mapping. eval.c and output.c both index led_state by these;
    passing the wrong one (e.g. Num with the Scroll bit) would compile clean and

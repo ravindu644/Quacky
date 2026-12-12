@@ -1065,14 +1065,31 @@ static void desugar_for_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
   p_advance(p);
   p_expect(p, T_IN, "'in'");
   Expr *lo = parse_expr(p);
-  p_expect(p, T_DOTDOT, "'..'");
-  Expr *hi = parse_expr(p);
+  Expr *hi = NULL; /* stays NULL for `for c in s`, a walk over a string */
+  if (!p_check(p, T_DO)) {
+    p_expect(p, T_DOTDOT, "'..'");
+    hi = parse_expr(p);
+  }
   p_expect(p, T_DO, "'do'");
   static const TokKind cl[] = {T_DONE};
   p->loop_depth++;
   Block *body = parse_block(p, cl, 1);
   p->loop_depth--;
   p_expect(p, T_DONE, "'done'");
+
+  if (!hi) {
+    /* No indexing to lower this to, so it gets its own node. The loop
+       variable is set through an S_ASSIGN so the evaluator's one assignment
+       path (scope, const) applies to it too. */
+    Stmt *set = mk_stmt(p, S_ASSIGN, var);
+    set->assign.name = tok_str(var);
+    Stmt *each = mk_stmt(p, S_FOR_STR, t);
+    each->each.str = lo;
+    each->each.body = body;
+    each->each.set = set;
+    PUSH(stmts, n, cap, each);
+    return;
+  }
 
   char buf[32];
   int ln = snprintf(buf, sizeof buf, "__for_end_%d", p->for_counter++);
