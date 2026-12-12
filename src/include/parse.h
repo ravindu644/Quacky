@@ -142,6 +142,10 @@ typedef struct Stmt {
     struct {
       Str name;
       Expr *value;
+      /* set on the assignments the parser writes for a `for` or `case`
+         header: the user never wrote them, so they must not stand between
+         an action and a `repeat` in the body */
+      bool header;
     } assign; /* S_ASSIGN, S_CONST */
     struct {
       Expr *cond;

@@ -1100,9 +1100,11 @@ static void desugar_for_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
   Stmt *init = mk_stmt(p, S_ASSIGN, t);
   init->assign.name = tok_str(var);
   init->assign.value = lo;
+  init->assign.header = true;
   Stmt *setend = mk_stmt(p, S_ASSIGN, t);
   setend->assign.name = endstr;
   setend->assign.value = hi;
+  setend->assign.header = true;
 
   Expr *vref = mk_expr(p, E_VAR, var);
   vref->name = tok_str(var);
@@ -1161,6 +1163,7 @@ static void desugar_case_into(Parser *p, Stmt ***stmts, int *n, int *cap) {
   Stmt *set = mk_stmt(p, S_ASSIGN, t);
   set->assign.name = name;
   set->assign.value = subj;
+  set->assign.header = true;
   PUSH(stmts, n, cap, set);
 
   Stmt *head = NULL, **tail = &head;

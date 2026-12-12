@@ -115,7 +115,9 @@ Two cross-statement behaviours live here rather than in the output module:
   paused after every statement, which wasted real time on pure arithmetic and control flow.
 - **`repeat N`.** `exec_stmt` records a pointer to the last **action** statement it ran
   (`S_TYPE`, `S_TYPE_FILE`, `S_CHORD`, `S_HOLD`, `S_RELEASE`) in `I->last_action`, and clears it on
-  any other statement. `repeat N` re-runs `I->last_action` N times; a null `last_action` is the
+  any other statement, except the assignments the parser writes for a `for` or `case` header
+  (`assign.header`), which the user never wrote, so `tab` then a body that opens with `repeat`
+  works the same under `for`, `case`, `while` and `if`. `repeat N` re-runs `I->last_action` N times; a null `last_action` is the
   runtime error "repeat with no preceding action". `repeat` does not become the new `last_action`,
   so two `repeat`s in a row both refer to the original action. Each re-run is an action, so the
   default gap falls between the re-runs through `out_action_gap`.

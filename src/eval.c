@@ -847,7 +847,8 @@ static Status exec_stmt(Interp *I, Stmt *s) {
      stays transparent (it is not an output action). */
   if (stmt_is_action(s->kind))
     I->last_action = s;
-  else if (s->kind != S_REPEAT && s->kind != S_ECHO)
+  else if (s->kind != S_REPEAT && s->kind != S_ECHO &&
+           !(s->kind == S_ASSIGN && s->assign.header))
     I->last_action = NULL;
   return ST_OK;
 }

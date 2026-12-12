@@ -1,0 +1,15 @@
+# the assignments the parser writes for a case or for header must not hide
+# the last action from a repeat that opens the body
+tab
+case 1 in
+  1)
+    repeat 1
+esac
+enter
+for i in 1 .. 1 do
+  repeat 1
+done
+space
+for c in "x" do
+  repeat 1
+done
